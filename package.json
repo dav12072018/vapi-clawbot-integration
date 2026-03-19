@@ -1,0 +1,18 @@
+{
+  "name": "vapi-webhook-proxy",
+  "version": "1.0.0",
+  "description": "Webhook proxy for Vapi + OpenClaw integration",
+  "type": "module",
+  "main": "proxy.mjs",
+  "dependencies": {
+    "express": "^4.18.0",
+    "node-fetch": "^3.3.0"
+  },
+  "scripts": {
+    "start": "node proxy.mjs",
+    "dev": "node --watch proxy.mjs"
+  },
+  "keywords": ["vapi", "openclaw", "telegram", "voice", "ai"],
+  "author": "",
+  "license": "MIT"
+}
