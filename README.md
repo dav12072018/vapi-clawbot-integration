@@ -32,7 +32,17 @@ When the AI doesn't know something (your insurance number, preferences, etc.), i
 
 ## Step 1: Create Vapi Assistant
 
-### 1.1 Create Assistant
+### 1.1 Generate Webhook Secret
+
+First, create a strong webhook secret for security:
+
+```bash
+# Generate a secure random secret
+openssl rand -hex 32
+# Save this - you'll need it for VAPI_WEBHOOK_SECRET and Vapi configuration
+```
+
+### 1.2 Create Assistant
 
 ```bash
 curl -X POST "https://api.vapi.ai/assistant" \
@@ -83,7 +93,7 @@ curl -X POST "https://api.vapi.ai/assistant" \
 
 Save the returned `assistantId`.
 
-### 1.2 Get Phone Number
+### 1.3 Get Phone Number
 
 ```bash
 # Import your existing number (if you have one with Twilio/etc)
@@ -249,10 +259,14 @@ app.listen(CONFIG.PORT, () => {
 Create `.env` file:
 ```bash
 VAPI_API_KEY=your_vapi_api_key_here
+VAPI_WEBHOOK_SECRET=your_32_char_hex_secret_here
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
 TELEGRAM_CHAT_ID=your_telegram_chat_id
 PORT=3334
+DEBUG=false
 ```
+
+⚠️ **Security**: The `VAPI_WEBHOOK_SECRET` is critical - it prevents unauthorized access to your webhook.
 
 ## Step 3: Expose Webhook
 
@@ -314,7 +328,8 @@ curl -X PATCH "https://api.vapi.ai/assistant/YOUR_ASSISTANT_ID" \
           }
         },
         "server": {
-          "url": "https://YOUR_WEBHOOK_URL/vapi"
+          "url": "https://YOUR_WEBHOOK_URL/vapi",
+          "secret": "your_32_char_hex_secret_here"
         }
       }
     ]
@@ -413,19 +428,29 @@ makeCall(targetNumber, purpose);
 
 ## Security Considerations
 
-1. **Environment Variables**: Never commit API keys to git
-2. **Webhook Security**: Consider adding signature validation
-3. **Rate Limiting**: Add rate limits to prevent abuse
-4. **Telegram Security**: Use a private chat, consider allowlisted phone numbers
+### Critical Security Fixes Applied
+
+1. **Webhook Authentication**: All requests must include valid HMAC-SHA256 signature using `VAPI_WEBHOOK_SECRET`
+2. **Sensitive Data Logging**: Questions and answers are not logged in production (only with `DEBUG=true`)
+3. **Environment Variables**: All secrets stored in environment variables, never committed to git
+
+### Additional Security Recommendations
+
+1. **Use Private Telegram Chat**: Never use group chats for sensitive responses
+2. **Monitor Webhook Logs**: Watch for unauthorized access attempts
+3. **Rotate Secrets**: Periodically change `VAPI_WEBHOOK_SECRET`
+4. **Consider IP Allowlisting**: Restrict webhook access to Vapi's IP ranges if possible
+5. **Use HTTPS**: Always expose webhooks over HTTPS (Cloudflare Tunnel/ngrok provide this)
 
 ## Troubleshooting
 
 ### Common Issues
 
-1. **Webhook not receiving calls**: Check firewall, SSL certificate
-2. **Telegram messages not sending**: Verify bot token and chat ID
-3. **Call quality issues**: Check Vapi voice settings, internet connection
-4. **Tool calls failing**: Check webhook logs, Vapi dashboard
+1. **Webhook returning 401 Unauthorized**: Check `VAPI_WEBHOOK_SECRET` matches in both `.env` and Vapi assistant configuration
+2. **Webhook not receiving calls**: Verify webhook URL is publicly accessible and uses HTTPS
+3. **Telegram messages not sending**: Verify bot token and chat ID are correct
+4. **Call quality issues**: Check Vapi voice settings and internet connection
+5. **Tool calls failing silently**: Enable `DEBUG=true` to see detailed logs
 
 ### Debugging
 
